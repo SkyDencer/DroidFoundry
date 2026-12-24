@@ -98,6 +98,7 @@ dependencies = [
  "chrono",
  "droidfoundry-domain",
  "serde",
+ "tempfile",
  "thiserror",
  "uuid",
 ]
