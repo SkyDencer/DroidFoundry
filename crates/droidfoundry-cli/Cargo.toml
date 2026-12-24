@@ -1,0 +1,29 @@
+[package]
+name = "droidfoundry-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry CLI — automation and advanced-user command interface"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+droidfoundry-adb = { path = "../droidfoundry-adb" }
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+droidfoundry-process = { path = "../droidfoundry-process" }
+droidfoundry-safety = { path = "../droidfoundry-safety" }
+droidfoundry-config = { path = "../droidfoundry-config" }
+droidfoundry-emulator = { path = "../droidfoundry-emulator" }
+droidfoundry-device = { path = "../droidfoundry-device" }
+droidfoundry-jobs = { path = "../droidfoundry-jobs" }
+droidfoundry-events = { path = "../droidfoundry-events" }
+droidfoundry-artifacts = { path = "../droidfoundry-artifacts" }
+droidfoundry-diagnostics = { path = "../droidfoundry-diagnostics" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

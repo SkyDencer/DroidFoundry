@@ -1,0 +1,29 @@
+# DroidFoundry — Sample Maestro Flow: App Launch + Login
+#
+# This is a sample flow for testing DroidFoundry's Maestro integration.
+# Replace the package name and selectors with your target application.
+
+appId: com.example.sampleapp
+
+---
+- launchApp: com.example.sampleapp
+  waitForIdle: true
+
+- assertVisible: "Welcome"
+
+- tap:
+    text: "Login"
+
+- tap:
+    text: "Username"
+- inputText: "testuser"
+
+- tap:
+    text: "Password"
+- inputText: "testpass"
+
+- tap:
+    text: "Sign In"
+  waitForIdle: true
+
+- assertVisible: "Dashboard"

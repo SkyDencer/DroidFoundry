@@ -120,6 +120,64 @@ pub struct JobSummary {
     pub created_at: DateTime<Utc>,
 }
 
+impl std::fmt::Display for JobState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            Self::Created => "created",
+            Self::Validating => "validating",
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Cancelling => "cancelling",
+            Self::Cancelled => "cancelled",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+            Self::TimedOut => "timed_out",
+            Self::NeedsApproval => "needs_approval",
+        };
+        f.write_str(s)
+    }
+}
+
+impl std::str::FromStr for JobState {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(match s {
+            "created" => Self::Created,
+            "validating" => Self::Validating,
+            "queued" => Self::Queued,
+            "running" => Self::Running,
+            "cancelling" => Self::Cancelling,
+            "cancelled" => Self::Cancelled,
+            "completed" => Self::Completed,
+            "failed" => Self::Failed,
+            "timed_out" => Self::TimedOut,
+            "needs_approval" => Self::NeedsApproval,
+            _ => return Err(format!("unknown job state: {s}")),
+        })
+    }
+}
+
+impl std::fmt::Display for JobType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            Self::EmulatorStart => "emulator.start",
+            Self::EmulatorStop => "emulator.stop",
+            Self::EmulatorRestart => "emulator.restart",
+            Self::EmulatorCreate => "emulator.create",
+            Self::EmulatorDelete => "emulator.delete",
+            Self::EmulatorWipeData => "emulator.wipe_data",
+            Self::AppInstall => "app.install",
+            Self::AppUninstall => "app.uninstall",
+            Self::AppClearData => "app.clear_data",
+            Self::MaestroRunFlow => "maestro.run_flow",
+            Self::LogcatCollect => "logcat.collect",
+            Self::DiagnosticsCollect => "diagnostics.collect",
+            Self::ProcessSpawn => "process.spawn",
+        };
+        f.write_str(s)
+    }
+}
+
 /// Validates legal state transitions for the job state machine.
 ///
 /// Returns `Ok(())` if the transition is legal, or `Err` with a

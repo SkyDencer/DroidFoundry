@@ -529,3 +529,16 @@ mod tests {
         assert_eq!(back.total_ram_mb, 16384);
     }
 }
+
+
+impl Default for CreateAvdParams {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            image: String::new(),
+            device_profile: default_device_profile(),
+            ram_mb: default_ram(),
+            disk_mb: default_disk(),
+        }
+    }
+}

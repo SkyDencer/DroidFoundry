@@ -1,0 +1,22 @@
+# DroidFoundry — Sample Maestro Flow: App Restart Regression
+#
+# Tests that the app survives a restart and restores state.
+
+appId: com.example.sampleapp
+
+---
+- launchApp: com.example.sampleapp
+  waitForIdle: true
+
+- tap:
+    text: "Settings"
+
+- tap:
+    text: "Dark Mode"
+
+- killApp: com.example.sampleapp
+
+- launchApp: com.example.sampleapp
+  waitForIdle: true
+
+- assertVisible: "Settings"

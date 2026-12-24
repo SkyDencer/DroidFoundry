@@ -13,6 +13,7 @@ members = [
     "crates/droidfoundry-artifacts",
     "crates/droidfoundry-diagnostics",
     "crates/droidfoundry-platform-windows",
+    "crates/droidfoundry-cli",
 ]
 resolver = "2"
 
