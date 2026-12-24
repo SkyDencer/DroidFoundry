@@ -38,6 +38,40 @@ impl AdbInfo {
     }
 }
 
+/// Discover the scrcpy binary on this system.
+///
+/// Search order:
+/// 1. `C:\Users\<user>\tools\scrcpy` (DroidFoundry default install location)
+/// 2. `scrcpy` on PATH
+pub fn discover_scrcpy() -> Result<PathBuf, DomainError> {
+    #[cfg(target_os = "windows")]
+    if let Ok(user) = std::env::var("USERPROFILE") {
+        let base = PathBuf::from(user).join("tools").join("scrcpy");
+        if let Ok(entries) = std::fs::read_dir(&base) {
+            for entry in entries.flatten() {
+                let exe = entry.path().join("scrcpy.exe");
+                if exe.exists() {
+                    return Ok(exe);
+                }
+            }
+        }
+        let direct = base.join("scrcpy.exe");
+        if direct.exists() {
+            return Ok(direct);
+        }
+    }
+
+    if let Ok(p) = which::which("scrcpy") {
+        return Ok(p);
+    }
+
+    Err(DomainError::ToolUnavailable(
+        "scrcpy not found. Download from https://github.com/Genymobile/scrcpy/releases \
+         and extract to $USERPROFILE\\tools\\scrcpy"
+            .into(),
+    ))
+}
+
 /// Discover the Android SDK on this system.
 ///
 /// Checks in order:
@@ -94,9 +128,7 @@ pub fn discover_sdk() -> Result<SdkInfo, DomainError> {
 /// 3. `maestro` on PATH
 pub fn discover_maestro() -> Result<PathBuf, DomainError> {
     if let Ok(home) = std::env::var("MAESTRO_HOME") {
-        let p = PathBuf::from(&home)
-            .join("bin")
-            .join("maestro.bat");
+        let p = PathBuf::from(&home).join("bin").join("maestro.bat");
         if p.exists() {
             return Ok(p);
         }
@@ -104,7 +136,12 @@ pub fn discover_maestro() -> Result<PathBuf, DomainError> {
 
     #[cfg(target_os = "windows")]
     if let Ok(user) = std::env::var("USERPROFILE") {
-        let p = PathBuf::from(user).join("tools").join("maestro").join("maestro").join("bin").join("maestro.bat");
+        let p = PathBuf::from(user)
+            .join("tools")
+            .join("maestro")
+            .join("maestro")
+            .join("bin")
+            .join("maestro.bat");
         if p.exists() {
             return Ok(p);
         }
@@ -115,7 +152,8 @@ pub fn discover_maestro() -> Result<PathBuf, DomainError> {
     }
 
     Err(DomainError::ToolUnavailable(
-        "maestro CLI not found. Install it to $USERPROFILE\\tools\\maestro or set MAESTRO_HOME".into(),
+        "maestro CLI not found. Install it to $USERPROFILE\\tools\\maestro or set MAESTRO_HOME"
+            .into(),
     ))
 }
 
@@ -878,5 +916,25 @@ mod tests {
             duration_ms: 1,
         };
         assert!(r.success());
+    }
+
+    #[test]
+    fn test_discover_maestro_on_host() {
+        let result = discover_maestro();
+        if let Ok(ref path) = result {
+            println!("maestro found at: {}", path.to_string_lossy());
+        } else {
+            println!("maestro not found on this host (expected if not installed)");
+        }
+    }
+
+    #[test]
+    fn test_discover_scrcpy_on_host() {
+        let result = discover_scrcpy();
+        if let Ok(ref path) = result {
+            println!("scrcpy found at: {}", path.to_string_lossy());
+        } else {
+            println!("scrcpy not found on this host (expected if not installed)");
+        }
     }
 }
