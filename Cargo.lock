@@ -143,11 +143,10 @@ name = "droidfoundry-device"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "droidfoundry-adb",
  "droidfoundry-domain",
- "droidfoundry-process",
  "serde",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 
@@ -155,10 +154,13 @@ dependencies = [
 name = "droidfoundry-diagnostics"
 version = "0.1.0"
 dependencies = [
- "droidfoundry-artifacts",
+ "chrono",
  "droidfoundry-domain",
  "serde",
+ "serde_json",
+ "tempfile",
  "thiserror",
+ "uuid",
 ]
 
 [[package]]
@@ -176,11 +178,14 @@ dependencies = [
 name = "droidfoundry-emulator"
 version = "0.1.0"
 dependencies = [
- "droidfoundry-device",
+ "droidfoundry-adb",
  "droidfoundry-domain",
  "droidfoundry-process",
  "serde",
+ "serde_json",
+ "tempfile",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -199,10 +204,9 @@ name = "droidfoundry-jobs"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "droidfoundry-artifacts",
  "droidfoundry-domain",
- "droidfoundry-safety",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "uuid",

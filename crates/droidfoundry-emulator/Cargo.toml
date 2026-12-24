@@ -8,8 +8,13 @@ description = "DroidFoundry droidfoundry-emulator"
 
 [dependencies]
 droidfoundry-domain = { path = "../droidfoundry-domain" }
-droidfoundry-device = { path = "../droidfoundry-device" }
+droidfoundry-adb = { path = "../droidfoundry-adb" }
 droidfoundry-process = { path = "../droidfoundry-process" }
 serde = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
 

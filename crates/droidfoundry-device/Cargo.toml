@@ -8,10 +8,12 @@ description = "DroidFoundry droidfoundry-device"
 
 [dependencies]
 droidfoundry-domain = { path = "../droidfoundry-domain" }
-droidfoundry-adb = { path = "../droidfoundry-adb" }
-droidfoundry-process = { path = "../droidfoundry-process" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
