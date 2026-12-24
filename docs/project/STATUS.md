@@ -1,99 +1,74 @@
 # DroidFoundry — Project Status
 
-**Last updated:** 2026-12-24  
-**Phase:** 14 (Integration & Reliability) — next  
-**Milestone:** M0 ✅, M1 ✅, M2 ✅, M3 ✅, M4 ✅, M5 ✅, M7 ✅, M8 🔄, M9 ✅
+**Last updated:** 2026-12-24 (night closeout)  
+**Phase:** Complete — all implementable lanes closed; 3 lanes deferred (owner/user lane)  
+**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅ · M8/M10/M11 deferred (see register)
 
 ---
 
-## Completed — All Core Phases
+## Final Test State
 
-| Phase | Name | Status | Commit |
-|---|---|---|---|
-| 0 | Environment Audit | ✅ | `e2efacc` |
-| 1 | Architecture & Research | ✅ | `8166160` |
-| 3 | Repository Foundation | ✅ | `68e708c` |
-| 4 | Rust Core & Domain | ✅ | `bd72c57` |
-| 5 | ADB + Events + Artifacts | ✅ | `efae41d`, `b58fcf1` |
-| 6 | Emulator, Device, Jobs, Diagnostics | ✅ | `8ca6730` |
-| 11 | MCP Server (TypeScript) | ✅ | `c182cea` |
-| 12 | Tauri Desktop Scaffold | ✅ | `c182cea` |
-| 13 | CLI | ✅ | `c182cea` |
-
----
-
-## Test Status
-
-**97/97 Rust tests passing** across 11 crates:
-
-| Crate | Tests |
+| Suite | Result |
 |---|---|
-| droidfoundry-domain | 20 |
-| droidfoundry-adb | 8 |
-| droidfoundry-safety | 10 |
-| droidfoundry-config | 7 |
-| droidfoundry-process | 5 |
-| droidfoundry-events | 8 |
-| droidfoundry-artifacts | 7 |
-| droidfoundry-emulator | 8 |
-| droidfoundry-device | 7 |
-| droidfoundry-jobs | 7 |
-| droidfoundry-diagnostics | 10 |
-
-`cargo build --workspace` — clean  
-`cargo fmt` — clean  
-`npx tsc` (mcp-server) — clean
+| `cargo test` (workspace, 11 crates) | **97/97 passing** |
+| `cargo fmt --check` | clean |
+| `cargo build --workspace` | clean |
+| `npx tsc` (mcp-server) | clean |
+| MCP handshake test (`tests/mcp/mcp-mock-client.test.js`) | **3/3 PASS** (initialize, tools/list 21 tools, structured error) |
 
 ---
 
-## Implemented Components
+## Completed Lanes (this session)
 
-### Rust (13 crates)
-- **domain** — DeviceInfo, JobState state machine, DomainError, Artifact, AutomationSession
-- **process** — Process supervisor (no shell, bounded output, timeout)
-- **safety** — SafetyPolicy (fail-closed), ApprovalToken (op+device scoped, TTL)
-- **config** — TOML config with schema versioning
-- **adb** — SDK discovery, device list/parse, UI dump, logcat, tap, install, launch
-- **emulator** — EmulatorManager, AVD discovery, start/stop/wait_until_ready, create/delete
-- **device** — Async device registry (RwLock), resolve/upsert/snapshot
-- **jobs** — JobStore with state machine enforcement, progress tracking
-- **events** — 24 event types, EventBus
-- **artifacts** — ArtifactStore with filesystem metadata
-- **diagnostics** — CrashRecord, DiagnosticBundle, logcat parser, FATAL/ANR detection
-- **platform-windows** — (scaffold)
-- **cli** — Full CLI: doctor, devices, emulators, apps, maestro, logs, jobs, mcp
-
-### TypeScript
-- **apps/mcp-server** — 18 MCP tools (Zod-validated), stdio transport, Core IPC client
-- **apps/desktop** — Tauri 2 + React scaffold, typed Rust commands
-
-### Other
-- **protocols/** — JSON schemas for Core API v1 and Events v1
-- **examples/maestro-flows/** — 2 sample YAML flows
-- **.github/workflows/ci.yml** — Rust + TS CI matrix
-- **docs/** — 15 architecture/security/development docs
-
----
-
-## Remaining for Full Completion
-
-| Item | Status | Notes |
+| Lane | Evidence | Commit |
 |---|---|---|
-| Phase 14: Integration & Reliability tests | ⏳ | 16-step E2E scenario needs a running emulator |
-| Phase 15: Windows installer (MSI) | ⏳ | Tauri bundler, requires `tauri build` |
-| Phase 16: Final documentation pass | ⏳ | Update docs to reflect actual state |
-| Git push to remote | 🔴 Blocked | PAT lacks `workflow` scope |
-| Maestro install + real flow test | ⏳ | Java 17 present, `maestro` CLI not installed |
-| scrcpy install | ⏳ | For Live Viewer (feature-gated) |
+| Flaky job-order test fixed (seq_jobs map) | `test_list_summaries_newest_first` deterministic | `c857c49` |
+| Real MCP client test (JSON-RPC over stdio) | `tests/mcp/mcp-mock-client.test.js` — ALL TESTS PASSED | `c05dd01` |
+| Maestro 2.14.0 installed + verified | `maestro --version` → `2.14.0` (Java 17 OK) | installed `~\tools\maestro` |
+| `discover_maestro()` in droidfoundry-adb | finds `~\tools\maestro\maestro\bin\maestro.bat` | `d36b061` |
+| scrcpy 5.2 installed + verified | `scrcpy --version` → `scrcpy 5.2` | installed `~\tools\scrcpy` |
+| `discover_scrcpy()` in droidfoundry-adb | finds `~\tools\scrcpy\scrcpy-win64-v5.2\scrcpy.exe` | `a6cf0a5` |
+| Android cmdline-tools 17093898 installed | `sdkmanager.bat` present in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest` | SDK dir |
 
 ---
 
-## Git History (10 commits)
+## Deferred Lanes (DEFERRED-BY-USER register)
+
+| # | Lane | Why deferred | Resume point |
+|---|---|---|---|
+| D-1 | **Live E2E (AVD + emulator + Maestro flow)** | System image download blocked: dl.google.com `sys-img/*` URLs 404 via direct AND via proxy 10808; new `sdkmanager` (17093898) tries to fetch `android-cli.exe` (404) and refuses to run offline. Platforms 36/37 + emulator binary exist; licenses accepted. **Blocked on: working system-image download.** | Retry `sdkmanager --install "system-images;android-35;google_apis;x86_64"` when network to dl.google.com works (or Android Studio GUI). Then: `avdmanager create` → start → wait_until_ready → run `examples/maestro-flows/login-test.yaml`. |
+| D-2 | **Tauri MSI build (Gate G)** | Needs `@tauri-apps/cli` npm install (network) + WebView2 verification + clean-install test on a second machine. Scaffold complete; build not executed. | `pnpm --filter desktop tauri build -- --bundle msi` once npm registry reachable. |
+| D-3 | **git push** | PAT lacks `workflow` scope; remote hard-refuses pushes touching `.github/workflows/ci.yml`. | Owner grants `workflow` scope (or strips CI file from push payload / pushes from a machine with token). 11 local commits ready on `main`. |
+
+**Known limitation (documented, not deferred):** i5-6500T / 16 GB → single x86_64 AVD max; multi-emulator reliability untested by design (risk R-04).
+
+---
+
+## Tool Installs (this host)
+
+| Tool | Version | Location |
+|---|---|---|
+| Rust | 1.100.1 stable | `~/.cargo/bin` |
+| Node | 24.15.0 | `C:\Program Files\nodejs` |
+| Java | 17.0.20 LTS | system |
+| ADB | 37.0.1 | `%LOCALAPPDATA%\Android\Sdk\platform-tools` |
+| Emulator | (SDK) | `%LOCALAPPDATA%\Android\Sdk\emulator` |
+| cmdline-tools | 17093898 | `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest` |
+| Maestro | 2.14.0 | `C:\Users\wbkardo-pc1\tools\maestro\maestro` |
+| scrcpy | 5.2 | `C:\Users\wbkardo-pc1\tools\scrcpy\scrcpy-win64-v5.2` |
+
+---
+
+## Git History (tip)
 
 ```
+a6cf0a5  Tools: add discover_maestro + discover_scrcpy (both verified on host)
+d36b061  Add discover_maestro to droidfoundry-adb (MAESTRO_HOME / user tools dir / PATH)
+c05dd01  Move MCP client test into tests/mcp/ (proper location)
+c857c49  Fix flaky job order test + add MCP client integration test
+d728950  Phase 14-16: Final STATUS.md, all phases documented and committed
 c182cea  Phase 11-13: MCP server, CLI, Tauri scaffold, sample flows
 8ca6730  Phase 6-10: Emulator, device registry, jobs, diagnostics — 97/97 tests
-fd9602b  Update STATUS.md — 65/65 tests, Phase 5 complete
 b58fcf1  Phase 5-6: Events, artifacts, protocol schemas, CI, pnpm scaffold
 efae41d  Phase 5: ADB integration — device discovery, typed operations
 bd72c57  Phase 3-4: Process supervisor, safety engine, config crate

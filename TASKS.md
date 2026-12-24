@@ -1,8 +1,20 @@
 # DroidFoundry — Task Register
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-24 (night closeout)
 
-Status: ✅ Done · 🔄 In Progress · ⏳ Not Started · 🚫 Blocked
+Status: ✅ Done · 🔄 In Progress · ⏳ Not Started · 🚫 Blocked · ⏸️ DEFERRED-BY-USER
+
+---
+
+## Deferred-by-User Register (resume points)
+
+| ID | Task | Status | Why | Resume Point |
+|---|---|---|---|---|
+| D-1 | Live E2E: system image → AVD → emulator → Maestro flow | ⏸️ DEFERRED-BY-USER | dl.google.com `sys-img/*` 404 (direct + proxy 10808); new sdkmanager needs `android-cli.exe` (404) and won't run offline | When dl.google.com reachable: `sdkmanager --install "system-images;android-35;google_apis;x86_64"` → `avdmanager create avd -n test_avd -k "system-images;android-35;google_apis;x86_64"` → start → `droidfoundry emulators wait` → `maestro test examples/maestro-flows/login-test.yaml --device <serial>` |
+| D-2 | Tauri MSI build (Gate G) | ⏸️ DEFERRED-BY-USER | `@tauri-apps/cli` npm install not run (registry TLS flake); clean-install test needs second machine | `npm i` in `apps/desktop` → `pnpm --filter desktop tauri build -- --bundle msi` → test install on clean Win11 |
+| D-3 | git push to origin | ⏸️ DEFERRED-BY-USER | PAT lacks `workflow` scope; remote hard-refuses pushes touching `.github/workflows/ci.yml` | Grant `workflow` scope to PAT, or push payload without the CI file; 13 commits ready on `main` (tip `a6cf0a5`+) |
+
+> These rows are the resume contract: a later «بریم سمش» reopens from THIS register, not from memory.
 
 ---
 
