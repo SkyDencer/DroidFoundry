@@ -530,7 +530,6 @@ mod tests {
     }
 }
 
-
 impl Default for CreateAvdParams {
     fn default() -> Self {
         Self {

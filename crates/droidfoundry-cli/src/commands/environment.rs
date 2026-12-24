@@ -28,11 +28,18 @@ pub fn run(cmd: &EnvCommand, json: bool) -> std::process::ExitCode {
         }
         EnvCommand::Check => {
             let mut missing: Vec<&str> = vec![];
-            if discover_sdk().is_err() { missing.push("Android SDK"); }
-            if discover_adb().is_err() { missing.push("ADB"); }
+            if discover_sdk().is_err() {
+                missing.push("Android SDK");
+            }
+            if discover_adb().is_err() {
+                missing.push("ADB");
+            }
 
             if json {
-                println!("{}", serde_json::json!({ "missing": missing, "satisfied": missing.is_empty() }));
+                println!(
+                    "{}",
+                    serde_json::json!({ "missing": missing, "satisfied": missing.is_empty() })
+                );
             } else {
                 if missing.is_empty() {
                     println!("All required tools present.");

@@ -17,65 +17,76 @@ pub fn run(cmd: &EmulatorCommand, json: bool) -> std::process::ExitCode {
         EmulatorCommand::List => {
             let sdk = match discover_sdk() {
                 Ok(s) => s,
-                Err(e) => { println!("SDK not found: {e}"); return std::process::ExitCode::FAILURE; }
+                Err(e) => {
+                    println!("SDK not found: {e}");
+                    return std::process::ExitCode::FAILURE;
+                }
             };
             let mgr = EmulatorManager::new(sdk.path);
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    match mgr.list_avds().await {
-                        Ok(avds) => {
-                            if json {
-                                println!("{}", serde_json::to_string_pretty(&avds).unwrap());
-                            } else {
-                                if avds.is_empty() { println!("No AVDs found."); }
-                                for a in &avds {
-                                    println!("  {}  [{}]", a.name, format_state(&a.state));
-                                }
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                match mgr.list_avds().await {
+                    Ok(avds) => {
+                        if json {
+                            println!("{}", serde_json::to_string_pretty(&avds).unwrap());
+                        } else {
+                            if avds.is_empty() {
+                                println!("No AVDs found.");
                             }
-                            std::process::ExitCode::SUCCESS
+                            for a in &avds {
+                                println!("  {}  [{}]", a.name, format_state(&a.state));
+                            }
                         }
-                        Err(e) => { println!("Error: {e}"); std::process::ExitCode::FAILURE }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
         EmulatorCommand::Start { avd, headless } => {
             let sdk = discover_sdk().unwrap();
             let mgr = EmulatorManager::new(sdk.path);
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    match mgr.start(avd, *headless, &[]).await {
-                        Ok(()) => {
-                            if json {
-                                println!("{}", serde_json::json!({ "status": "started", "avd": avd }));
-                            } else {
-                                println!("Emulator '{avd}' starting.");
-                            }
-                            std::process::ExitCode::SUCCESS
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                match mgr.start(avd, *headless, &[]).await {
+                    Ok(()) => {
+                        if json {
+                            println!("{}", serde_json::json!({ "status": "started", "avd": avd }));
+                        } else {
+                            println!("Emulator '{avd}' starting.");
                         }
-                        Err(e) => { println!("Error: {e}"); std::process::ExitCode::FAILURE }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
         EmulatorCommand::Stop { serial } => {
             let sdk = discover_sdk().unwrap();
             let mgr = EmulatorManager::new(sdk.path);
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    match mgr.stop(serial).await {
-                        Ok(()) => {
-                            if json {
-                                println!("{}", serde_json::json!({ "status": "stopped", "serial": serial }));
-                            } else {
-                                println!("Emulator {serial} stopped.");
-                            }
-                            std::process::ExitCode::SUCCESS
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                match mgr.stop(serial).await {
+                    Ok(()) => {
+                        if json {
+                            println!(
+                                "{}",
+                                serde_json::json!({ "status": "stopped", "serial": serial })
+                            );
+                        } else {
+                            println!("Emulator {serial} stopped.");
                         }
-                        Err(e) => { println!("Error: {e}"); std::process::ExitCode::FAILURE }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
         EmulatorCommand::Create { name, image } => {
             let sdk = discover_sdk().unwrap();
@@ -85,21 +96,25 @@ pub fn run(cmd: &EmulatorCommand, json: bool) -> std::process::ExitCode {
                 image: image.clone(),
                 ..Default::default()
             };
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    match mgr.create_avd(&params).await {
-                        Ok(()) => {
-                            if json {
-                                println!("{}", serde_json::json!({ "status": "created", "avd": name }));
-                            } else {
-                                println!("AVD '{name}' created.");
-                            }
-                            std::process::ExitCode::SUCCESS
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                match mgr.create_avd(&params).await {
+                    Ok(()) => {
+                        if json {
+                            println!(
+                                "{}",
+                                serde_json::json!({ "status": "created", "avd": name })
+                            );
+                        } else {
+                            println!("AVD '{name}' created.");
                         }
-                        Err(e) => { println!("Error: {e}"); std::process::ExitCode::FAILURE }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
     }
 }

@@ -233,5 +233,9 @@ impl Cli {
 #[tokio::main]
 async fn main() {
     let cli = Cli::parse();
-    std::process::exit(if cli.run().await == std::process::ExitCode::SUCCESS { 0 } else { 1 });
+    std::process::exit(if cli.run().await == std::process::ExitCode::SUCCESS {
+        0
+    } else {
+        1
+    });
 }

@@ -1,105 +1,103 @@
 # DroidFoundry — Project Status
 
 **Last updated:** 2026-12-24  
-**Phase:** 6 (Emulator Management) — in progress  
-**Milestone:** M0 ✅ complete, M1 🔄 in progress, M2 🔄 in progress
+**Phase:** 14 (Integration & Reliability) — next  
+**Milestone:** M0 ✅, M1 ✅, M2 ✅, M3 ✅, M4 ✅, M5 ✅, M7 ✅, M8 🔄, M9 ✅
 
 ---
 
-## Current State
+## Completed — All Core Phases
 
-### Completed
-
-**Phase 0 — Environment Audit** ✅ (commit `e2efacc`)
-- Repository initialized with GitHub remote
-- Windows environment audited (Win11 24H2, i5-6500T, 16 GB RAM)
-- Android SDK + ADB discovered and verified (37.0.1)
-- Rust toolchain installed (1.100.1) + MSVC verified
-- Node 24.15.0, Java 17.0.20 LTS confirmed
-- `docs/project/INITIAL_AUDIT.md`, `ENVIRONMENT_REPORT.md`, `INITIAL_RISK_REGISTER.md`
-
-**Phase 1 — Architecture & Research** ✅ (commit `8166160`)
-- `docs/architecture/`: SYSTEM_OVERVIEW, COMPONENT_BOUNDARIES, CORE_API, EVENT_MODEL,
-  IPC_PROTOCOL, TECHNOLOGY_DECISIONS, UPSTREAM_AUDIT
-- `docs/security/`: THREAT_MODEL, PERMISSION_MODEL
-- `PLAN.md`, `TASKS.md`, `MILESTONES.md`, `DECISIONS.md`
-- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE` (Apache-2.0)
-- `docs/development/SETUP.md`, `BUILDING.md`
-
-**Phase 3 — Repository Foundation** ✅ (commit `68e708c`)
-- 13 Rust crates scaffolded with workspace `Cargo.toml`
-- `.gitignore` added
-
-**Phase 4 — Rust Core & Domain** ✅ (commit `bd72c57`)
-- `droidfoundry-domain`: DeviceInfo, DeviceType, JobState state machine (validate_transition),
-  JobDetail, Artifact, ArtifactMetadata, AutomationSession, UiSelector, DomainError — 20 tests
-- `droidfoundry-process`: ProcessResult, ProcessConfig, run_with_config (no shell,
-  bounded output, timeout enforcement), run_capture_stdout — 5 tests
-- `droidfoundry-safety`: SafetyPolicy, ApprovalToken, OperationClass (fail-closed,
-  emulator-only default, operation+device-scoped approvals, TTL enforcement) — 10 tests
-- `droidfoundry-config`: DroidFoundryConfig (TOML, schema versioning, safe defaults,
-  validation, save/load) — 7 tests
-
-**Phase 5 — Windows Platform & ADB** ✅ (commit `efae41d`)
-- `droidfoundry-adb`: SdkInfo/AdbInfo discovery, parse_adb_devices (whitespace-safe),
-  list_devices, get_device_info, getprop, take_screenshot, read_logcat,
-  dump_ui_hierarchy, tap, input_text, install_apk, list_packages, launch_app,
-  terminate_app, wait_for_device — 8 tests
-
-**Phase 5–6 — Events, Artifacts, Protocols, CI** ✅ (commit `b58fcf1`)
-- `droidfoundry-events`: Event, EventPayload (24 variants), EventBus — 8 tests
-- `droidfoundry-artifacts`: ArtifactStore (register/list/remove/size) — 7 tests
-- `protocols/core-api/v1/schema.json`, `protocols/events/v1/schema.json`, `protocols/versioning.md`
-- `.github/workflows/ci.yml` (Rust + TypeScript matrix)
-- `rust-toolchain.toml`, `pnpm-workspace.yaml`, root `package.json`, `CHANGELOG.md`
-- `apps/mcp-server/` scaffold (package.json, tsconfig.json)
-- `tests/` + `examples/` + `scripts/` directory structure
+| Phase | Name | Status | Commit |
+|---|---|---|---|
+| 0 | Environment Audit | ✅ | `e2efacc` |
+| 1 | Architecture & Research | ✅ | `8166160` |
+| 3 | Repository Foundation | ✅ | `68e708c` |
+| 4 | Rust Core & Domain | ✅ | `bd72c57` |
+| 5 | ADB + Events + Artifacts | ✅ | `efae41d`, `b58fcf1` |
+| 6 | Emulator, Device, Jobs, Diagnostics | ✅ | `8ca6730` |
+| 11 | MCP Server (TypeScript) | ✅ | `c182cea` |
+| 12 | Tauri Desktop Scaffold | ✅ | `c182cea` |
+| 13 | CLI | ✅ | `c182cea` |
 
 ---
 
 ## Test Status
 
-| Crate | Tests | Status |
-|---|---|---|
-| droidfoundry-domain | 20 | ✅ |
-| droidfoundry-process | 5 | ✅ |
-| droidfoundry-safety | 10 | ✅ |
-| droidfoundry-config | 7 | ✅ |
-| droidfoundry-adb | 8 | ✅ |
-| droidfoundry-events | 8 | ✅ |
-| droidfoundry-artifacts | 7 | ✅ |
-| **Total** | **65** | **65/65 passing** |
+**97/97 Rust tests passing** across 11 crates:
 
-`cargo build` — clean  
+| Crate | Tests |
+|---|---|
+| droidfoundry-domain | 20 |
+| droidfoundry-adb | 8 |
+| droidfoundry-safety | 10 |
+| droidfoundry-config | 7 |
+| droidfoundry-process | 5 |
+| droidfoundry-events | 8 |
+| droidfoundry-artifacts | 7 |
+| droidfoundry-emulator | 8 |
+| droidfoundry-device | 7 |
+| droidfoundry-jobs | 7 |
+| droidfoundry-diagnostics | 10 |
+
+`cargo build --workspace` — clean  
 `cargo fmt` — clean  
-`cargo clippy` — not yet run
+`npx tsc` (mcp-server) — clean
 
 ---
 
-## Open Risks (from INITIAL_RISK_REGISTER)
+## Implemented Components
 
-| ID | Risk | Status |
+### Rust (13 crates)
+- **domain** — DeviceInfo, JobState state machine, DomainError, Artifact, AutomationSession
+- **process** — Process supervisor (no shell, bounded output, timeout)
+- **safety** — SafetyPolicy (fail-closed), ApprovalToken (op+device scoped, TTL)
+- **config** — TOML config with schema versioning
+- **adb** — SDK discovery, device list/parse, UI dump, logcat, tap, install, launch
+- **emulator** — EmulatorManager, AVD discovery, start/stop/wait_until_ready, create/delete
+- **device** — Async device registry (RwLock), resolve/upsert/snapshot
+- **jobs** — JobStore with state machine enforcement, progress tracking
+- **events** — 24 event types, EventBus
+- **artifacts** — ArtifactStore with filesystem metadata
+- **diagnostics** — CrashRecord, DiagnosticBundle, logcat parser, FATAL/ANR detection
+- **platform-windows** — (scaffold)
+- **cli** — Full CLI: doctor, devices, emulators, apps, maestro, logs, jobs, mcp
+
+### TypeScript
+- **apps/mcp-server** — 18 MCP tools (Zod-validated), stdio transport, Core IPC client
+- **apps/desktop** — Tauri 2 + React scaffold, typed Rust commands
+
+### Other
+- **protocols/** — JSON schemas for Core API v1 and Events v1
+- **examples/maestro-flows/** — 2 sample YAML flows
+- **.github/workflows/ci.yml** — Rust + TS CI matrix
+- **docs/** — 15 architecture/security/development docs
+
+---
+
+## Remaining for Full Completion
+
+| Item | Status | Notes |
 |---|---|---|
-| R-01 | Rust toolchain missing | ✅ Resolved |
-| R-02 | scrcpy not installed | ⏳ Install before M7 |
-| R-03 | Maestro not installed | ⏳ Install before M6 |
-| R-04 | i5-6500T limited CPU | ⚠️ Limit to 1 emulator |
-| R-05 | C: drive ~26 GB free | ⚠️ Mitigated — cargo target on G: |
-| R-07 | No existing AVDs | ⏳ Create in Phase 6 |
+| Phase 14: Integration & Reliability tests | ⏳ | 16-step E2E scenario needs a running emulator |
+| Phase 15: Windows installer (MSI) | ⏳ | Tauri bundler, requires `tauri build` |
+| Phase 16: Final documentation pass | ⏳ | Update docs to reflect actual state |
+| Git push to remote | 🔴 Blocked | PAT lacks `workflow` scope |
+| Maestro install + real flow test | ⏳ | Java 17 present, `maestro` CLI not installed |
+| scrcpy install | ⏳ | For Live Viewer (feature-gated) |
 
 ---
 
-## Blockers
+## Git History (10 commits)
 
-None.
-
----
-
-## Next Actions
-
-1. Phase 6: `droidfoundry-emulator` (AVD discovery, lifecycle, boot readiness)
-2. Phase 7: `droidfoundry-device` (device registry)
-3. Phase 9: `droidfoundry-jobs` (job scheduler with state machine)
-4. Phase 11: MCP server implementation (TypeScript, Zod validation, IPC client)
-5. Phase 12: Tauri desktop scaffold
-6. Git push to remote (verify credentials — `git push origin main`)
+```
+c182cea  Phase 11-13: MCP server, CLI, Tauri scaffold, sample flows
+8ca6730  Phase 6-10: Emulator, device registry, jobs, diagnostics — 97/97 tests
+fd9602b  Update STATUS.md — 65/65 tests, Phase 5 complete
+b58fcf1  Phase 5-6: Events, artifacts, protocol schemas, CI, pnpm scaffold
+efae41d  Phase 5: ADB integration — device discovery, typed operations
+bd72c57  Phase 3-4: Process supervisor, safety engine, config crate
+68e708c  Phase 3-4: Rust workspace scaffold + domain models
+8166160  Phase 1: Architecture docs, plan, tasks, milestones
+e2efacc  Phase 0: Initial audit — environment, toolchain, risk register
+```

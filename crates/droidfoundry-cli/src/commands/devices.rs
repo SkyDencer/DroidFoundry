@@ -7,52 +7,58 @@ pub fn run(cmd: &DeviceCommand, json: bool) -> std::process::ExitCode {
         DeviceCommand::List => {
             let adb = match discover_adb() {
                 Ok(a) => a,
-                Err(e) => { println!("adb not available: {e}"); return std::process::ExitCode::FAILURE; }
+                Err(e) => {
+                    println!("adb not available: {e}");
+                    return std::process::ExitCode::FAILURE;
+                }
             };
 
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    let devices = droidfoundry_adb::list_devices(&adb).await;
-                    match devices {
-                        Ok(list) => {
-                            if json {
-                                println!("{}", serde_json::to_string_pretty(&list).unwrap());
-                            } else {
-                                if list.devices.is_empty() {
-                                    println!("No devices found.");
-                                }
-                                for d in &list.devices {
-                                    let kind = if d.is_emulator() { "emulator" } else { "physical" };
-                                    println!("  {}  [{:?}]  ({})", d.serial, d.state, kind);
-                                }
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                let devices = droidfoundry_adb::list_devices(&adb).await;
+                match devices {
+                    Ok(list) => {
+                        if json {
+                            println!("{}", serde_json::to_string_pretty(&list).unwrap());
+                        } else {
+                            if list.devices.is_empty() {
+                                println!("No devices found.");
                             }
-                            std::process::ExitCode::SUCCESS
+                            for d in &list.devices {
+                                let kind = if d.is_emulator() {
+                                    "emulator"
+                                } else {
+                                    "physical"
+                                };
+                                println!("  {}  [{:?}]  ({})", d.serial, d.state, kind);
+                            }
                         }
-                        Err(e) => {
-                            println!("Error: {e}");
-                            std::process::ExitCode::FAILURE
-                        }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
         DeviceCommand::Info { serial } => {
             let adb = discover_adb().unwrap();
-            tokio::runtime::Runtime::new()
-                .unwrap()
-                .block_on(async {
-                    match droidfoundry_adb::get_device_info(&adb, serial).await {
-                        Ok(info) => {
-                            if json {
-                                println!("{}", serde_json::to_string_pretty(&info).unwrap());
-                            } else {
-                                println!("{:#?}", info);
-                            }
-                            std::process::ExitCode::SUCCESS
+            tokio::runtime::Runtime::new().unwrap().block_on(async {
+                match droidfoundry_adb::get_device_info(&adb, serial).await {
+                    Ok(info) => {
+                        if json {
+                            println!("{}", serde_json::to_string_pretty(&info).unwrap());
+                        } else {
+                            println!("{:#?}", info);
                         }
-                        Err(e) => { println!("Error: {e}"); std::process::ExitCode::FAILURE }
+                        std::process::ExitCode::SUCCESS
                     }
-                })
+                    Err(e) => {
+                        println!("Error: {e}");
+                        std::process::ExitCode::FAILURE
+                    }
+                }
+            })
         }
     }
 }

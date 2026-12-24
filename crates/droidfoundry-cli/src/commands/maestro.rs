@@ -32,8 +32,12 @@ pub fn run(cmd: &MaestroCommand, json: bool) -> std::process::ExitCode {
             if json {
                 println!("{}", serde_json::to_string_pretty(&flows).unwrap());
             } else {
-                if flows.is_empty() { println!("No Maestro flows found in '{search_dir}'."); }
-                for f in &flows { println!("  {f}"); }
+                if flows.is_empty() {
+                    println!("No Maestro flows found in '{search_dir}'.");
+                }
+                for f in &flows {
+                    println!("  {f}");
+                }
             }
             std::process::ExitCode::SUCCESS
         }
@@ -64,7 +68,10 @@ pub fn run(cmd: &MaestroCommand, json: bool) -> std::process::ExitCode {
                 Ok(out) if out.status.success() => {
                     let output = String::from_utf8_lossy(&out.stdout).to_string();
                     if json {
-                        println!("{}", serde_json::json!({ "status": "completed", "output": output }));
+                        println!(
+                            "{}",
+                            serde_json::json!({ "status": "completed", "output": output })
+                        );
                     } else {
                         print!("{output}");
                     }
