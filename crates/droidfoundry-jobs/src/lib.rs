@@ -17,7 +17,9 @@ pub type JobStore = Arc<RwLock<JobStoreInner>>;
 
 pub struct JobStoreInner {
     jobs: HashMap<String, JobDetail>,
-    /// Monotonic counter for stable sort order.
+    /// Creation sequence per job ID — stable insertion order (UUIDs are random).
+    seq_jobs: HashMap<String, u64>,
+    /// Monotonic counter.
     seq: u64,
 }
 
@@ -25,6 +27,7 @@ impl JobStoreInner {
     pub fn new() -> Self {
         Self {
             jobs: HashMap::new(),
+            seq_jobs: HashMap::new(),
             seq: 0,
         }
     }
@@ -32,6 +35,8 @@ impl JobStoreInner {
     /// Create a new job in the Created state.
     pub fn create_job(&mut self, job_type: JobType, target_serial: Option<&str>) -> JobDetail {
         let id = Uuid::new_v4().to_string();
+        let seq = self.seq;
+        self.seq += 1;
         let job = JobDetail {
             id: id.clone(),
             job_type,
@@ -45,8 +50,8 @@ impl JobStoreInner {
             result: None,
             error: None,
         };
+        self.seq_jobs.insert(id.clone(), seq);
         self.jobs.insert(id, job.clone());
-        self.seq += 1;
         job
     }
 
@@ -102,9 +107,10 @@ impl JobStoreInner {
             .collect()
     }
 
-    /// List job summaries (lightweight).
+    /// List job summaries (lightweight), newest first (by creation order).
     pub fn list_summaries(&self, limit: Option<usize>) -> Vec<JobSummary> {
-        self.jobs
+        let mut entries: Vec<JobSummary> = self
+            .jobs
             .values()
             .map(|j| JobSummary {
                 id: j.id.clone(),
@@ -113,11 +119,17 @@ impl JobStoreInner {
                 progress: j.progress,
                 created_at: j.created_at,
             })
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev() // newest first
-            .take(limit.unwrap_or(50))
-            .collect()
+            .collect();
+        // Stable sort by creation sequence (reverse = newest first)
+        entries.sort_by(|a, b| {
+            let sa = self.seq_jobs.get(&a.id).copied().unwrap_or(0);
+            let sb = self.seq_jobs.get(&b.id).copied().unwrap_or(0);
+            sb.cmp(&sa)
+        });
+        if let Some(n) = limit {
+            entries.truncate(n);
+        }
+        entries
     }
 
     pub fn count(&self) -> usize {
