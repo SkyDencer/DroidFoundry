@@ -86,6 +86,39 @@ pub fn discover_sdk() -> Result<SdkInfo, DomainError> {
     ))
 }
 
+/// Discover the Maestro CLI on this system.
+///
+/// Search order:
+/// 1. `MAESTRO_HOME` environment variable (expects `bin/maestro.bat` / `maestro`)
+/// 2. `C:\Users\<user>\tools\maestro` (DroidFoundry default install location)
+/// 3. `maestro` on PATH
+pub fn discover_maestro() -> Result<PathBuf, DomainError> {
+    if let Ok(home) = std::env::var("MAESTRO_HOME") {
+        let p = PathBuf::from(&home)
+            .join("bin")
+            .join("maestro.bat");
+        if p.exists() {
+            return Ok(p);
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    if let Ok(user) = std::env::var("USERPROFILE") {
+        let p = PathBuf::from(user).join("tools").join("maestro").join("maestro").join("bin").join("maestro.bat");
+        if p.exists() {
+            return Ok(p);
+        }
+    }
+
+    if let Ok(p) = which::which("maestro") {
+        return Ok(p);
+    }
+
+    Err(DomainError::ToolUnavailable(
+        "maestro CLI not found. Install it to $USERPROFILE\\tools\\maestro or set MAESTRO_HOME".into(),
+    ))
+}
+
 fn sdk_candidate_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
 
