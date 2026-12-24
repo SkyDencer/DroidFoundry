@@ -1,0 +1,23 @@
+# Rust
+target/
+G:/.cargo-target/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Tauri
+apps/desktop/src-tauri/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Artifacts
+artifacts/

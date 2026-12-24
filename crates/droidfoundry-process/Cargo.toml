@@ -1,0 +1,15 @@
+[package]
+name = "droidfoundry-process"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-process"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+

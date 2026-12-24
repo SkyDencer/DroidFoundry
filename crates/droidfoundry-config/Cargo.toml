@@ -1,0 +1,14 @@
+[package]
+name = "droidfoundry-config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-config"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+toml = "0.8"
+

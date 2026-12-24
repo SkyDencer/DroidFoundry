@@ -1,0 +1,18 @@
+[package]
+name = "droidfoundry-jobs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-jobs"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+droidfoundry-safety = { path = "../droidfoundry-safety" }
+droidfoundry-artifacts = { path = "../droidfoundry-artifacts" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+

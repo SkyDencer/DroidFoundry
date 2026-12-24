@@ -1,0 +1,17 @@
+[package]
+name = "droidfoundry-device"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-device"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+droidfoundry-adb = { path = "../droidfoundry-adb" }
+droidfoundry-process = { path = "../droidfoundry-process" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+

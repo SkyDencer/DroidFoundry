@@ -1,0 +1,15 @@
+[package]
+name = "droidfoundry-emulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-emulator"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+droidfoundry-device = { path = "../droidfoundry-device" }
+droidfoundry-process = { path = "../droidfoundry-process" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+

@@ -1,0 +1,27 @@
+[package]
+name = "droidfoundry-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DroidFoundry droidfoundry-core"
+
+[dependencies]
+droidfoundry-domain = { path = "../droidfoundry-domain" }
+droidfoundry-device = { path = "../droidfoundry-device" }
+droidfoundry-adb = { path = "../droidfoundry-adb" }
+droidfoundry-emulator = { path = "../droidfoundry-emulator" }
+droidfoundry-process = { path = "../droidfoundry-process" }
+droidfoundry-jobs = { path = "../droidfoundry-jobs" }
+droidfoundry-safety = { path = "../droidfoundry-safety" }
+droidfoundry-config = { path = "../droidfoundry-config" }
+droidfoundry-events = { path = "../droidfoundry-events" }
+droidfoundry-artifacts = { path = "../droidfoundry-artifacts" }
+droidfoundry-diagnostics = { path = "../droidfoundry-diagnostics" }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
