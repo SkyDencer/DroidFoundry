@@ -1,5 +1,4 @@
-use droidfoundry_emulator::{AvdInfo, CreateAvdParams, EmulatorManager};
-use serde::Serialize;
+use droidfoundry_emulator::{AvdInfo, EmulatorManager};
 use std::time::Duration;
 
 #[tauri::command]
@@ -29,6 +28,7 @@ pub async fn emulator_stop(serial: String) -> Result<(), String> {
     mgr.stop(&serial).await.map_err(|e| e.to_string())
 }
 
+#[allow(dead_code)]
 #[tauri::command]
 pub async fn emulator_wait_ready(serial: String, timeout_sec: Option<u64>) -> Result<u64, String> {
     let sdk = droidfoundry_adb::discover_sdk()
