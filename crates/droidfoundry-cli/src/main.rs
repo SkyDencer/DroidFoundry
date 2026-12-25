@@ -214,7 +214,7 @@ pub struct Output<T> {
 }
 
 impl Cli {
-    pub async fn run(&self) -> ExitCode {
+    pub fn run(&self) -> ExitCode {
         match &self.command {
             Commands::Doctor => commands::doctor::run(self.json),
             Commands::Environment(command) => commands::environment::run(command, self.json),
@@ -230,10 +230,9 @@ impl Cli {
     }
 }
 
-#[tokio::main]
-async fn main() {
+fn main() {
     let cli = Cli::parse();
-    std::process::exit(if cli.run().await == std::process::ExitCode::SUCCESS {
+    std::process::exit(if cli.run() == std::process::ExitCode::SUCCESS {
         0
     } else {
         1

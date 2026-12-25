@@ -1,0 +1,20 @@
+# DroidFoundry — Live E2E smoke flow
+# Validates: Maestro CLI ↔ ADB ↔ emulator, launch, assert, tap, assert.
+# Android 15 (API 35) Settings layout: top-level row is "Network & internet";
+# the network detail screen shows "Internet" (not "Wi-Fi").
+appId: com.android.settings
+
+---
+- launchApp
+
+- assertVisible: "Settings"
+
+- tapOn:
+    text: "Network & internet"
+
+- assertVisible: "Internet"
+
+- tapOn:
+    text: "Internet"
+
+- assertVisible: "T-Mobile"

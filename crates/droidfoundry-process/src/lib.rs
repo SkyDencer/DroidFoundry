@@ -38,6 +38,9 @@ pub struct ProcessConfig {
     pub max_stderr_bytes: usize,
     /// Timeout for the entire operation.
     pub timeout: Option<Duration>,
+    /// Explicit environment variables set on the child process
+    /// (merged on top of the inherited environment).
+    pub extra_env: Vec<(String, String)>,
 }
 
 impl Default for ProcessConfig {
@@ -47,6 +50,7 @@ impl Default for ProcessConfig {
             max_stdout_bytes: 1_048_576,
             max_stderr_bytes: 1_048_576,
             timeout: None,
+            extra_env: Vec::new(),
         }
     }
 }
@@ -80,10 +84,14 @@ pub async fn run_with_config(
 
     let mut cmd = tokio::process::Command::new(program);
     cmd.args(args);
+    cmd.stdin(std::process::Stdio::null());
     cmd.stdout(std::process::Stdio::piped());
     cmd.stderr(std::process::Stdio::piped());
     if let Some(ref cwd) = config.cwd {
         cmd.current_dir(cwd);
+    }
+    for (k, v) in &config.extra_env {
+        cmd.env(k, v);
     }
 
     let child = cmd

@@ -95,6 +95,34 @@ impl EmulatorManager {
     }
 
     /// Path to `avdmanager`.
+    ///
+    /// On Windows the tool ships as a `.bat`/shell script that needs
+    /// `cmd.exe` to interpret it, so we expose the interpreter here.
+    #[cfg(target_os = "windows")]
+    pub fn avdmanager_command(&self) -> (String, Vec<String>) {
+        let bin = self
+            .sdk_path
+            .join("cmdline-tools")
+            .join("latest")
+            .join("bin")
+            .join("avdmanager.bat");
+        (
+            "cmd".to_string(),
+            vec!["/c".to_string(), bin.to_string_lossy().to_string()],
+        )
+    }
+    #[cfg(not(target_os = "windows"))]
+    pub fn avdmanager_command(&self) -> (String, Vec<String>) {
+        let bin = self
+            .sdk_path
+            .join("cmdline-tools")
+            .join("latest")
+            .join("bin")
+            .join("avdmanager");
+        (bin.to_string_lossy().to_string(), Vec::new())
+    }
+
+    /// Legacy path accessor (used by tests / display).
     #[cfg(target_os = "windows")]
     pub fn avdmanager_binary(&self) -> PathBuf {
         self.sdk_path
@@ -112,25 +140,49 @@ impl EmulatorManager {
             .join("avdmanager")
     }
 
+    /// Build the environment for SDK shell tools (avdmanager / sdkmanager),
+    /// which on Windows are batch scripts that need JAVA_HOME / PATH / ANDROID_HOME.
+    fn sdk_env(&self) -> Vec<(String, String)> {
+        let mut env = Vec::new();
+        if let Ok(ah) = std::env::var("ANDROID_HOME") {
+            env.push(("ANDROID_HOME".to_string(), ah));
+        } else {
+            env.push((
+                "ANDROID_HOME".to_string(),
+                self.sdk_path.to_string_lossy().to_string(),
+            ));
+        }
+        if let Ok(jh) = std::env::var("JAVA_HOME") {
+            env.push(("JAVA_HOME".to_string(), jh));
+        }
+        // Ensure the SDK's platform-tools and the SDK's own tools are on PATH
+        if let Ok(mut path) = std::env::var("PATH") {
+            let extras = vec![
+                self.sdk_path.join("platform-tools"),
+                self.sdk_path.join("emulator"),
+            ];
+            for e in &extras {
+                let e_str = e.to_string_lossy();
+                if e.exists() && !path.contains(e_str.as_ref()) {
+                    path = format!("{path};{}", e_str);
+                }
+            }
+            env.push(("PATH".to_string(), path));
+        }
+        env
+    }
+
     /// List all AVDs on this system.
     pub async fn list_avds(&self) -> Result<Vec<AvdInfo>, DomainError> {
-        let bin = self.avdmanager_binary();
-        let config = ProcessConfig {
+        let (prog, prefix_args) = self.avdmanager_command();
+        let mut config = ProcessConfig {
             timeout: Some(Duration::from_secs(30)),
             ..Default::default()
         };
-        let result = run_with_config(
-            bin.to_str().ok_or_else(|| {
-                DomainError::InvalidInput("avdmanager path is not valid UTF-8".into())
-            })?,
-            &[
-                "list".to_string(),
-                "avd".to_string(),
-                "--verbose".to_string(),
-            ],
-            &config,
-        )
-        .await?;
+        config.extra_env = self.sdk_env();
+        let mut args = prefix_args;
+        args.extend(["list".to_string(), "avd".to_string()]);
+        let result = run_with_config(&prog, &args, &config).await?;
 
         if !result.success() {
             return Err(DomainError::ProcessFailed(format!(
@@ -259,37 +311,34 @@ impl EmulatorManager {
 
     /// Create a new AVD.
     pub async fn create_avd(&self, params: &CreateAvdParams) -> Result<(), DomainError> {
-        let bin = self.avdmanager_binary();
-        let config = ProcessConfig {
+        let (prog, prefix_args) = self.avdmanager_command();
+        let mut config = ProcessConfig {
             timeout: Some(Duration::from_secs(120)),
             ..Default::default()
         };
+        config.extra_env = self.sdk_env();
 
-        let mut args = vec![
-            "create".to_string(),
-            "avd".to_string(),
-            "--name".to_string(),
-            params.name.clone(),
-            "--package".to_string(),
-            params.image.clone(),
-            "--device".to_string(),
-            params.device_profile.clone(),
-            "--ram".to_string(),
-            format!("{}MB", params.ram_mb),
-            "--disk".to_string(),
-            format!("{}MB", params.disk_mb),
-        ];
+        let mut args = prefix_args;
+        args.extend(
+            [
+                "create",
+                "avd",
+                "--name",
+                &params.name,
+                "--package",
+                &params.image,
+                "--device",
+                &params.device_profile,
+                "--ram",
+                &format!("{}MB", params.ram_mb),
+                "--disk",
+                &format!("{}MB", params.disk_mb),
+            ]
+            .iter()
+            .map(|s| s.to_string()),
+        );
 
-        // The image string already contains the API level; no separate handling needed.
-
-        let result = run_with_config(
-            bin.to_str().ok_or_else(|| {
-                DomainError::InvalidInput("avdmanager path is not valid UTF-8".into())
-            })?,
-            &args,
-            &config,
-        )
-        .await?;
+        let result = run_with_config(&prog, &args, &config).await?;
 
         if !result.success() {
             return Err(DomainError::ProcessFailed(format!(
@@ -303,19 +352,15 @@ impl EmulatorManager {
 
     /// Delete an AVD (destructive — requires approval in the safety engine).
     pub async fn delete_avd(&self, name: &str) -> Result<(), DomainError> {
-        let bin = self.avdmanager_binary();
-        let config = ProcessConfig {
+        let (prog, prefix_args) = self.avdmanager_command();
+        let mut config = ProcessConfig {
             timeout: Some(Duration::from_secs(60)),
             ..Default::default()
         };
-        let result = run_with_config(
-            bin.to_str().ok_or_else(|| {
-                DomainError::InvalidInput("avdmanager path is not valid UTF-8".into())
-            })?,
-            &["delete".to_string(), "avd".to_string(), name.to_string()],
-            &config,
-        )
-        .await?;
+        config.extra_env = self.sdk_env();
+        let mut args = prefix_args;
+        args.extend(["delete".to_string(), "avd".to_string(), name.to_string()]);
+        let result = run_with_config(&prog, &args, &config).await?;
 
         if !result.success() {
             return Err(DomainError::ProcessFailed(format!(
@@ -348,13 +393,21 @@ pub fn parse_avdmanager_output(output: &str) -> Vec<AvdInfo> {
     for line in &lines {
         let trimmed = line.trim();
 
-        if let Some(name) = trimmed.strip_prefix("Avd name:") {
-            // Push the previous AVD if any
+        // Two generations of avdmanager output:
+        //  - legacy:  "Avd name: <name>"
+        //  - current: "Name: <name>"   (indented under "Available Android Virtual Devices:")
+        let name: Option<String> = trimmed
+            .strip_prefix("Avd name:")
+            .or_else(|| trimmed.strip_prefix("Name:"))
+            .map(|s| s.trim().to_string());
+
+        if let Some(n) = name {
+            // Flush the previous AVD, start a new one.
             if let Some(avd) = current_avd.take() {
                 avds.push(avd);
             }
             current_avd = Some(AvdInfo {
-                name: name.trim().to_string(),
+                name: n,
                 device_profile: None,
                 hardware_profile: None,
                 abi: None,
@@ -364,12 +417,16 @@ pub fn parse_avdmanager_output(output: &str) -> Vec<AvdInfo> {
             });
         } else if let Some(avd) = &mut current_avd {
             if let Some(v) = trimmed.strip_prefix("Device:") {
-                avd.device_profile = Some(v.trim().to_string());
+                // "Device: pixel (Google)" → take the profile token
+                avd.device_profile =
+                    Some(v.trim().split_whitespace().next().unwrap_or("").to_string());
             } else if let Some(v) = trimmed.strip_prefix("Abi:") {
                 let abi = v.trim();
                 avd.abi = Some(abi.to_string());
             } else if let Some(v) = trimmed.strip_prefix("Path:") {
                 avd.image_path = Some(PathBuf::from(v.trim()));
+            } else if let Some(v) = trimmed.strip_prefix("Target:") {
+                avd.hardware_profile = Some(v.trim().to_string());
             }
         }
     }
@@ -514,6 +571,59 @@ mod tests {
     fn test_emulator_manager_new() {
         let m = EmulatorManager::new(PathBuf::from("C:\\Android\\Sdk"));
         assert!(m.emulator_binary().to_string_lossy().contains("emulator"));
+    }
+
+    #[test]
+    fn test_parse_avdmanager_current_format() {
+        // Current avdmanager (cmdline-tools 24+) uses "Name:" not "Avd name:"
+        let output = "Available Android Virtual Devices:\n    Name: Pixel_9_API_35\n  Device: pixel (Google)\n    Path: C:\\Users\\user\\.android\\avd\\Pixel_9_API_35.avd\n  Target: Google APIs (Google Inc.)\n          Based on: Android 15.0 (\"VanillaIceCream\") Tag/ABI: google_apis/x86_64\n  Sdcard: 512 MB\n";
+        let avds = parse_avdmanager_output(output);
+        assert_eq!(avds.len(), 1);
+        assert_eq!(avds[0].name, "Pixel_9_API_35");
+        assert_eq!(avds[0].device_profile.as_deref(), Some("pixel"));
+        assert!(avds[0]
+            .hardware_profile
+            .as_deref()
+            .unwrap_or("")
+            .contains("Google APIs"));
+        assert!(avds[0]
+            .image_path
+            .as_deref()
+            .unwrap()
+            .to_string_lossy()
+            .contains(".avd"));
+    }
+
+    #[test]
+    fn test_parse_avdmanager_legacy_and_current_formats() {
+        let legacy = "Avd name: Old_AV1\n  Path: C:\\.android\\avd\\Old_AV1\n  Device: pixel_8\n  Abi: emulator64_x86_64\n";
+        let current = "Available Android Virtual Devices:\n    Name: New_AV1\n  Device: pixel (Google)\n  Target: Google APIs (Google Inc.)\n";
+        let both = format!("{legacy}{current}");
+        let avds = parse_avdmanager_output(&both);
+        assert_eq!(avds.len(), 2);
+        assert_eq!(avds[0].name, "Old_AV1");
+        assert_eq!(avds[0].abi.as_deref(), Some("emulator64_x86_64"));
+        assert_eq!(avds[1].name, "New_AV1");
+        assert_eq!(avds[1].device_profile.as_deref(), Some("pixel"));
+        assert!(avds[1].abi.is_none()); // current format has no Abi line
+    }
+
+    #[test]
+    fn test_avdmanager_command_windows() {
+        let m = EmulatorManager::new(PathBuf::from("C:\\Android\\Sdk"));
+        #[cfg(target_os = "windows")]
+        {
+            let (prog, args) = m.avdmanager_command();
+            assert_eq!(prog, "cmd");
+            assert_eq!(args[0], "/c");
+            assert!(args[1].ends_with("avdmanager.bat"));
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let (prog, args) = m.avdmanager_command();
+            assert!(prog.ends_with("avdmanager"));
+            assert!(args.is_empty());
+        }
     }
 
     #[test]

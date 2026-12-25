@@ -1,8 +1,8 @@
 # DroidFoundry — Project Status
 
-**Last updated:** 2026-12-24 (night closeout)  
-**Phase:** Complete — all implementable lanes closed; 3 lanes deferred (owner/user lane)  
-**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅ · M8/M10/M11 deferred (see register)
+**Last updated:** 2026-12-25 (E2E closeout)  
+**Phase:** Complete — D-1 (live E2E) CLOSED; D-2/D-3 remain owner-lane  
+**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅ core, D-2/D-3 deferred
 
 ---
 
@@ -10,37 +10,46 @@
 
 | Suite | Result |
 |---|---|
-| `cargo test` (workspace, 11 crates) | **97/97 passing** |
+| `cargo test` (workspace, 11 crates + tests) | **111/111 passing** (was 99 at `c48de86`) |
 | `cargo fmt --check` | clean |
 | `cargo build --workspace` | clean |
-| `npx tsc` (mcp-server) | clean |
-| MCP handshake test (`tests/mcp/mcp-mock-client.test.js`) | **3/3 PASS** (initialize, tools/list 21 tools, structured error) |
+| MCP handshake test (`tests/mcp/mcp-mock-client.test.js`) | 3/3 PASS |
+| **Live E2E** (real emulator + Maestro) | ✅ 6/6 steps COMPLETED, exit 0 |
 
 ---
 
-## Completed Lanes (this session)
+## D-1 Live E2E — CLOSED 2026-12-25
 
-| Lane | Evidence | Commit |
+**Evidence chain (all actually executed):**
+
+1. **Network unblock** — dl.google.com was reachable after all via the existing git proxy (127.0.0.1:10808); last night's 404s on `android-cli.exe` were transient.
+2. **System image** — downloaded `x86_64-35_r09.zip` (1,738,815,903 bytes, sha256 `c67b9ba0ff5bc0eb6d046871bfa228af14d4d47b02f0cdae94f048e511b7566e`) from `dl.google.com/android/repository/sys-img/google_apis/`; extracted into `Sdk\system-images\android-35\google_apis\x86_64` (16 files incl. 3.5 GB `system.img`).
+3. **AVD created** — `avdmanager create avd -n Pixel_9_API_35 -k "system-images;android-35;google_apis;x86_64"` → `Pixel_9_API_35` (pixel profile, Google APIs, Android 15).
+4. **Emulator booted** — `emulator -avd Pixel_9_API_35 -no-window` → `emulator-5554` online, `sys.boot_completed=1`, props: Android 15 / `sdk_gphone64_x86_64` / x86_64. Boot screenshot captured (462,819 bytes).
+5. **UI hierarchy** — `uiautomator dump` on the live device: 62 nodes, labels `T-Mobile`/`Wi-Fi`/`AndroidWifi` parsed correctly.
+6. **Maestro flow** — `examples/maestro-flows/df-smoke.yaml`: launch Settings → assert "Settings" → tap "Network & internet" → assert "Internet" → tap "Internet" → assert "T-Mobile". **All 6 steps COMPLETED, exit 0.** First two runs failed legitimately (Android 15 Settings uses "Internet" not "Wi-Fi" as the row label) — caught by the screenshot-based debug artifacts, fixed, rerun green.
+7. **CLI live verification** — `droidfoundry devices list/info`, `emulators list` (now returns `Pixel_9_API_35 [stopped]`), `apps list/launch`, `logs read` all executed against the live emulator.
+
+**Real bugs found & fixed during E2E (regression-tested):**
+
+| Bug | Root cause | Fix |
 |---|---|---|
-| Flaky job-order test fixed (seq_jobs map) | `test_list_summaries_newest_first` deterministic | `c857c49` |
-| Real MCP client test (JSON-RPC over stdio) | `tests/mcp/mcp-mock-client.test.js` — ALL TESTS PASSED | `c05dd01` |
-| Maestro 2.14.0 installed + verified | `maestro --version` → `2.14.0` (Java 17 OK) | installed `~\tools\maestro` |
-| `discover_maestro()` in droidfoundry-adb | finds `~\tools\maestro\maestro\bin\maestro.bat` | `d36b061` |
-| scrcpy 5.2 installed + verified | `scrcpy --version` → `scrcpy 5.2` | installed `~\tools\scrcpy` |
-| `discover_scrcpy()` in droidfoundry-adb | finds `~\tools\scrcpy\scrcpy-win64-v5.2\scrcpy.exe` | `a6cf0a5` |
-| Android cmdline-tools 17093898 installed | `sdkmanager.bat` present in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest` | SDK dir |
+| `avdmanager` hung 30 s (timeout) when spawned from Rust | `.bat` blocks reading inherited stdin | `stdin(Stdio::null())` in `run_with_config` |
+| avdmanager "not found" via direct spawn | Windows `.bat` needs an interpreter | `avdmanager_command()` → `cmd /c <bat> ...` |
+| `list avd` returned 0 AVDs | cmdline-tools 24+ prints `Name:` instead of `Avd name:` | parser handles both generations + `Target:` field |
+| CLI runtime panic "Cannot start a runtime from within a runtime" | `#[tokio::main]` + `block_on` per command | CLI is now sync `fn main()`; commands spawn their own runtime |
+| `--verbose` rejected by new avdmanager | flag no longer valid for `list avd` | dropped the flag |
 
 ---
 
-## Deferred Lanes (DEFERRED-BY-USER register)
+## Deferred (owner lane)
 
-| # | Lane | Why deferred | Resume point |
-|---|---|---|---|
-| D-1 | **Live E2E (AVD + emulator + Maestro flow)** | System image download blocked: dl.google.com `sys-img/*` URLs 404 via direct AND via proxy 10808; new `sdkmanager` (17093898) tries to fetch `android-cli.exe` (404) and refuses to run offline. Platforms 36/37 + emulator binary exist; licenses accepted. **Blocked on: working system-image download.** | Retry `sdkmanager --install "system-images;android-35;google_apis;x86_64"` when network to dl.google.com works (or Android Studio GUI). Then: `avdmanager create` → start → wait_until_ready → run `examples/maestro-flows/login-test.yaml`. |
-| D-2 | **Tauri MSI build (Gate G)** | Needs `@tauri-apps/cli` npm install (network) + WebView2 verification + clean-install test on a second machine. Scaffold complete; build not executed. | `pnpm --filter desktop tauri build -- --bundle msi` once npm registry reachable. |
-| D-3 | **git push** | PAT lacks `workflow` scope; remote hard-refuses pushes touching `.github/workflows/ci.yml`. | Owner grants `workflow` scope (or strips CI file from push payload / pushes from a machine with token). 11 local commits ready on `main`. |
+| ID | Lane | Resume point |
+|---|---|---|
+| D-2 | Tauri MSI build (Gate G) | `npm i` in `apps/desktop` → `pnpm --filter desktop tauri build -- --bundle msi` → clean-install test on a second machine |
+| D-3 | git push | PAT needs `workflow` scope (or strip `.github/workflows/ci.yml` from the push payload); 17 local commits on `main` |
 
-**Known limitation (documented, not deferred):** i5-6500T / 16 GB → single x86_64 AVD max; multi-emulator reliability untested by design (risk R-04).
+> `droidfoundry emulators stop` verified: emulator shut down cleanly, no lingering `qemu-system-x86_64` process.
 
 ---
 
@@ -52,8 +61,11 @@
 | Node | 24.15.0 | `C:\Program Files\nodejs` |
 | Java | 17.0.20 LTS | system |
 | ADB | 37.0.1 | `%LOCALAPPDATA%\Android\Sdk\platform-tools` |
-| Emulator | (SDK) | `%LOCALAPPDATA%\Android\Sdk\emulator` |
+| Emulator | 37.1.11 (SDK) | `%LOCALAPPDATA%\Android\Sdk\emulator` |
 | cmdline-tools | 17093898 | `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest` |
+| android CLI | 1.1.17205650 | (downloaded, on-demand) |
+| System image | android-35 google_apis x86_64 r09 | `Sdk\system-images\android-35\google_apis\x86_64` |
+| AVD | Pixel_9_API_35 | `~\.android\avd\Pixel_9_API_35.avd` |
 | Maestro | 2.14.0 | `C:\Users\wbkardo-pc1\tools\maestro\maestro` |
 | scrcpy | 5.2 | `C:\Users\wbkardo-pc1\tools\scrcpy\scrcpy-win64-v5.2` |
 
@@ -62,17 +74,19 @@
 ## Git History (tip)
 
 ```
+(17 commits total on main; top entries below)
+E2E closeout commit — D-1 closed, 111 tests, stdin/avdmanager fixes
 a6cf0a5  Tools: add discover_maestro + discover_scrcpy (both verified on host)
-d36b061  Add discover_maestro to droidfoundry-adb (MAESTRO_HOME / user tools dir / PATH)
-c05dd01  Move MCP client test into tests/mcp/ (proper location)
+d36b061  Add discover_maestro to droidfoundry-adb
+c05dd01  Move MCP client test into tests/mcp/
 c857c49  Fix flaky job order test + add MCP client integration test
-d728950  Phase 14-16: Final STATUS.md, all phases documented and committed
+d728950  Phase 14-16: Final STATUS.md
 c182cea  Phase 11-13: MCP server, CLI, Tauri scaffold, sample flows
-8ca6730  Phase 6-10: Emulator, device registry, jobs, diagnostics — 97/97 tests
-b58fcf1  Phase 5-6: Events, artifacts, protocol schemas, CI, pnpm scaffold
-efae41d  Phase 5: ADB integration — device discovery, typed operations
-bd72c57  Phase 3-4: Process supervisor, safety engine, config crate
+8ca6730  Phase 6-10: Emulator, device registry, jobs, diagnostics
+b58fcf1  Phase 5-6: Events, artifacts, protocol schemas, CI
+efae41d  Phase 5: ADB integration
+bd72c57  Phase 3-4: Process supervisor, safety engine, config
 68e708c  Phase 3-4: Rust workspace scaffold + domain models
 8166160  Phase 1: Architecture docs, plan, tasks, milestones
-e2efacc  Phase 0: Initial audit — environment, toolchain, risk register
+e2efacc  Phase 0: Initial audit
 ```
