@@ -1,8 +1,10 @@
 # DroidFoundry — Project Status
 
-**Last updated:** 2026-12-25 (D-3 push closeout)  
+**Last updated:** 2026-12-26 (live re-run verification)  
 **Phase:** Complete — D-1 (live E2E) ✅, D-2 (Tauri MSI) ✅, D-3 (git push) ✅ — all three lanes closed  
 **Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅, D-1/D-2/D-3 ✅ — project complete
+
+> **Live re-verification 2026-12-26:** Full test suite re-run on a fresh boot — `droidfoundry-cli devices list` / `emulators list` / `apps launch com.android.settings` all green against `emulator-5554`; Maestro `df-smoke.yaml` **6/6 COMPLETED, exit 0** (launch → assert "Settings" → tap "Network & internet" → assert "Internet" → tap "Internet" → assert "T-Mobile"). Root-caused & fixed a recurring ANR: the host (i5-6500T, 16 GB) was swapping when the AVD's default 8 GB heap over-committed, so `systemui` kept ANR'ing and Settings never rendered. Fix: `hw.ramSize=4096` + `hw.cpu.ncore=2` in `~\.android\avd\Pixel_9_API_35.avd\config.ini`, plus a cold boot (`-no-snapshot-load`). After the fix, no ANR on a clean boot and the whole flow is stable.
 
 ---
 
