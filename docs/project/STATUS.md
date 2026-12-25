@@ -1,8 +1,8 @@
 # DroidFoundry — Project Status
 
-**Last updated:** 2026-12-25 (E2E closeout)  
-**Phase:** Complete — D-1 (live E2E) CLOSED; D-2/D-3 remain owner-lane  
-**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅ core, D-2/D-3 deferred
+**Last updated:** 2026-12-25 (D-2 MSI closeout)  
+**Phase:** Complete — D-1 (live E2E) CLOSED, D-2 (Tauri MSI) CLOSED; D-3 remains owner-lane  
+**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅ core, D-2 ✅, D-3 deferred
 
 ---
 
@@ -46,10 +46,32 @@
 
 | ID | Lane | Resume point |
 |---|---|---|
-| D-2 | Tauri MSI build (Gate G) | `npm i` in `apps/desktop` → `pnpm --filter desktop tauri build -- --bundle msi` → clean-install test on a second machine |
-| D-3 | git push | PAT needs `workflow` scope (or strip `.github/workflows/ci.yml` from the push payload); 17 local commits on `main` |
+| D-3 | git push | PAT needs `workflow` scope (or strip `.github/workflows/ci.yml` from the push payload); 18 local commits on `main` |
 
 > `droidfoundry emulators stop` verified: emulator shut down cleanly, no lingering `qemu-system-x86_64` process.
+
+---
+
+## D-2 Tauri Desktop MSI — CLOSED 2026-12-25
+
+**Evidence (actually executed):**
+
+| Artifact | Result |
+|---|---|
+| Frontend (`apps/desktop`) | React 18 + Vite dashboard — env / devices / emulators / jobs / MCP panels wired to real Tauri `invoke` commands; `tsc` + `vite build` clean (34 modules, 145.65 kB JS) |
+| Tauri backend (`src-tauri`) | Standalone `[workspace]` (isolated from root cargo workspace), path deps fixed to `../../../crates/...`, `tauri.conf.json` v0.1.0 schema + semver `version`, npm build commands, `capabilities/default.json`, generated `icons/icon.ico` |
+| **MSI build** | `npx tauri build --bundles msi` → `target/release/bundle/msi/droidfoundry-desktop_0.1.0_x64_en-US.msi` (**2.89 MiB**, sha256 `95c94f8ac766c189a4091ffa6622144176b97082d3a6339118ae176a2e404f40`) |
+| Release exe | `target/release/droidfoundry-desktop.exe` (9.2 MB) |
+| cargo check | clean (unused-imports fixed) |
+
+**Bugs found & fixed during D-2:**
+- `tauri.conf.json` had `"version": "2"` (schema version, not app semver) → WIX build failed "must be a semver string"; fixed to `0.1.0`
+- `bundle.icon` was `[]` (empty) → "Couldn't find a .ico icon" at WIX step; generated a valid 32×32 `.ico` and referenced it
+- Wrong path depth in `Cargo.toml` path deps (`../../../../` resolved to `G:\github_tools\crates`); fixed to `../../../`
+- Desktop crate was accidentally in the root cargo workspace; added `[workspace]` to isolate it
+
+**Remaining (owner lane):** clean-install test on a second machine — the MSI is produced and verified here, but first-run behavior on a clean Windows host can't be confirmed from this host.
+
 
 ---
 
