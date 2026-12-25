@@ -3,17 +3,25 @@ name = "droidfoundry-desktop"
 version = "0.1.0"
 edition = "2021"
 
+# Standalone workspace so this app's deps (tauri etc.) don't leak into the
+# core library workspace at the repo root.
+[workspace]
+
 [dependencies]
 tauri = { version = "2", features = [] }
-droidfoundry-domain = { path = "../../../../crates/droidfoundry-domain" }
-droidfoundry-adb = { path = "../../../../crates/droidfoundry-adb" }
-droidfoundry-emulator = { path = "../../../../crates/droidfoundry-emulator" }
-droidfoundry-device = { path = "../../../../crates/droidfoundry-device" }
-droidfoundry-jobs = { path = "../../../../crates/droidfoundry-jobs" }
-droidfoundry-config = { path = "../../../../crates/droidfoundry-config" }
+droidfoundry-domain = { path = "../../../crates/droidfoundry-domain" }
+droidfoundry-adb = { path = "../../../crates/droidfoundry-adb" }
+droidfoundry-emulator = { path = "../../../crates/droidfoundry-emulator" }
+droidfoundry-device = { path = "../../../crates/droidfoundry-device" }
+droidfoundry-jobs = { path = "../../../crates/droidfoundry-jobs" }
+droidfoundry-config = { path = "../../../crates/droidfoundry-config" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["full", "macros"] }
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
+
+[features]
+# This feature is used to produce a private build that will not be shared publicly.
+private = []

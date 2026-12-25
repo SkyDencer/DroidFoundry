@@ -1,0 +1,10 @@
+{
+  "$schema": "http://schemas.tauri.app/capabilities",
+  "identifier": "default",
+  "description": "Default capability for the DroidFoundry desktop app",
+  "windows": ["*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title"
+  ]
+}
