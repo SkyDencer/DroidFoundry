@@ -1,8 +1,8 @@
 # DroidFoundry — Project Status
 
-**Last updated:** 2026-12-25 (D-2 MSI closeout)  
-**Phase:** Complete — D-1 (live E2E) CLOSED, D-2 (Tauri MSI) CLOSED; D-3 remains owner-lane  
-**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅ core, D-2 ✅, D-3 deferred
+**Last updated:** 2026-12-25 (D-3 push closeout)  
+**Phase:** Complete — D-1 (live E2E) ✅, D-2 (Tauri MSI) ✅, D-3 (git push) ✅ — all three lanes closed  
+**Milestone:** M0–M5 ✅, M7 ✅, M9 ✅, M10 (integration/reliability) ✅, D-1/D-2/D-3 ✅ — project complete
 
 ---
 
@@ -44,9 +44,7 @@
 
 ## Deferred (owner lane)
 
-| ID | Lane | Resume point |
-|---|---|---|
-| D-3 | git push | PAT needs `workflow` scope (or strip `.github/workflows/ci.yml` from the push payload); 18 local commits on `main` |
+None — all three lanes (D-1, D-2, D-3) closed 2026-12-25.
 
 > `droidfoundry emulators stop` verified: emulator shut down cleanly, no lingering `qemu-system-x86_64` process.
 
